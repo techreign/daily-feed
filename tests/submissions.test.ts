@@ -15,15 +15,15 @@ const submit = (app: any, body: object, ip = '1.1.1.1') => request(app).post(S).
 describe('daily submissions', () => {
   it('takes a suggestion and lists it for the admin, newest first', async () => {
     const { app, tick } = setup();
-    const r = await submit(app, { name: 'Bandle', url: 'https://bandle.app/', note: 'music one, guess the song' });
+    const r = await submit(app, { name: 'Tunetrail', url: 'https://tunetrail.example/', note: 'music one, guess the song' });
     expect(r.status).toBe(201);
     expect(r.body).toEqual({ ok: true, duplicate: false });
     tick(1000);
-    await submit(app, { name: 'Poeltl', url: 'https://poeltl.nbpa.com/' });
+    await submit(app, { name: 'Hoopguess', url: 'https://hoopguess.example/' });
     const list = await request(app).get(S).set('x-admin-token', 'secret');
     expect(list.status).toBe(200);
-    expect(list.body.submissions.map((s: any) => s.name)).toEqual(['Poeltl', 'Bandle']);
-    expect(list.body.submissions[1]).toMatchObject({ url: 'https://bandle.app/', note: 'music one, guess the song', status: 'new', count: 1 });
+    expect(list.body.submissions.map((s: any) => s.name)).toEqual(['Hoopguess', 'Tunetrail']);
+    expect(list.body.submissions[1]).toMatchObject({ url: 'https://tunetrail.example/', note: 'music one, guess the song', status: 'new', count: 1 });
   });
 
   it('only the admin can read or update submissions', async () => {
@@ -52,8 +52,8 @@ describe('daily submissions', () => {
 
   it('counts repeat suggestions of the same site instead of adding rows', async () => {
     const { app } = setup();
-    await submit(app, { name: 'Bandle', url: 'https://bandle.app/' }, '1.1.1.1');
-    const again = await submit(app, { name: 'bandle', url: 'http://www.bandle.app' }, '2.2.2.2');
+    await submit(app, { name: 'Tunetrail', url: 'https://tunetrail.example/' }, '1.1.1.1');
+    const again = await submit(app, { name: 'tunetrail', url: 'http://www.tunetrail.example' }, '2.2.2.2');
     expect(again.status).toBe(201);
     expect(again.body.duplicate).toBe(true);
     const { submissions } = (await request(app).get(S).set('x-admin-token', 'secret')).body;
@@ -71,7 +71,7 @@ describe('daily submissions', () => {
 
   it('the admin marks a submission added or rejected', async () => {
     const { app } = setup();
-    await submit(app, { name: 'Bandle', url: 'https://bandle.app/' });
+    await submit(app, { name: 'Tunetrail', url: 'https://tunetrail.example/' });
     const r = await request(app).post(S + '/1/status').set('x-admin-token', 'secret').send({ status: 'added' });
     expect(r.status).toBe(200);
     expect((await request(app).post(S + '/1/status').set('x-admin-token', 'secret').send({ status: 'maybe' })).status).toBe(400);

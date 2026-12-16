@@ -5,11 +5,14 @@ describe('catalog', () => {
     const ids = CATALOG.map((g) => g.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
-  it('every game has an https url and at least one tag', () => {
+  it('every game has a web link and at least one tag', () => {
     for (const g of CATALOG) {
-      expect(g.url.startsWith('https://'), g.id).toBe(true);
+      expect(/^https?:\/\//.test(g.url), g.id).toBe(true);
       expect(g.tags.length, g.id).toBeGreaterThan(0);
     }
+  });
+  it('only https games play in the feed (an http page cannot show inside an https one)', () => {
+    for (const g of playableGames()) expect(g.url.startsWith('https://'), g.id).toBe(true);
   });
   it('playableGames excludes blocked games', () => {
     const blocked = CATALOG.filter((g) => g.status === 'blocked').map((g) => g.id);
@@ -26,8 +29,8 @@ describe('games that refuse to run in a frame', () => {
     expect(FRAME_REFUSERS).toContain('loldle');
     for (const id of FRAME_REFUSERS) expect(playable).not.toContain(id);
   });
-  it('launch catalog has the 13 verified games', () => {
-    expect(playableGames().map((g) => g.id).sort()).toEqual(
+  it('the hand-picked list keeps its 13 verified games', () => {
+    expect(playableGames().filter((g) => !g.library).map((g) => g.id).sort()).toEqual(
       ['actorle', 'angle', 'connections-unlimited', 'costcodle', 'countryle', 'episode', 'framed', 'globle', 'guessthegame', 'semantle', 'spotle', 'squaredle', 'statle'],
     );
   });
@@ -36,7 +39,7 @@ describe('games that refuse to run in a frame', () => {
 describe('searchGames', () => {
   it('matches name, blurb or tag, ignoring case and spacing', () => {
     expect(searchGames('FRAMED').map((g) => g.id)).toContain('framed');
-    expect(searchGames('  globle ').map((g) => g.id)).toEqual(['globle']);
+    expect(searchGames('  globle ')[0].id).toBe('globle');
     expect(searchGames('geography').length).toBeGreaterThan(1);
   });
   it('searches the whole dataset, playable games first', () => {

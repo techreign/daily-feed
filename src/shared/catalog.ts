@@ -75,7 +75,7 @@ const LIBRARY: Game[] = (library as Game[])
 
 export const CATALOG: Game[] = [...CURATED, ...LIBRARY];
 
-const LABELS: Record<string, string> = { tv: 'TV', misc: 'Other', cards: 'Cards & board' };
+const LABELS: Record<string, string> = { tv: 'TV', misc: 'Other', cards: 'Cards & board', math: 'Math & logic', shapes: 'Patterns', science: 'Science', cars: 'Vehicles' };
 export const tagLabel = (t: string) => LABELS[t] ?? t[0].toUpperCase() + t.slice(1);
 
 export const TAGS: string[] = [...new Set(CATALOG.flatMap((g) => g.tags))].sort();
