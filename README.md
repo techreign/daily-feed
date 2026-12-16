@@ -16,7 +16,7 @@ npm run typecheck
 npm run embed-check   # re-check which games still allow being shown in the feed
 ```
 
-Only games that play inside a frame are in the feed. Games whose own page refuses to run in a frame are listed in `FRAME_REFUSERS` in `src/shared/catalog.ts`.
+The library has 801 dailies; 555 play inside the feed and the rest open in a new tab. How it was built and how to add games: docs/library.md. Suggestions from users: `npm run submissions`. Preview the tracker with made-up data: add `?demo` to the URL.
 
 ## Deploy
 
