@@ -91,11 +91,12 @@ describe('API', () => {
   it('hides a post after 3 different reporters', async () => {
     const { app } = setup();
     const id = (await post(app, { guestId: G1, name: 'pat', body: 'spam' })).body.id;
-    await request(app).post(`/api/posts/${id}/report`).send({ guestId: G2 });
-    await request(app).post(`/api/posts/${id}/report`).send({ guestId: G2 });
-    await request(app).post(`/api/posts/${id}/report`).send({ guestId: G3 });
+    const report = (g: string, ip: string) => request(app).post(`/api/posts/${id}/report`).set('fly-client-ip', ip).send({ guestId: g });
+    await report(G2, '10.0.0.2');
+    await report(G2, '10.0.0.2');
+    await report(G3, '10.0.0.3');
     expect((await request(app).get(T)).body.posts).toHaveLength(1);
-    await request(app).post(`/api/posts/${id}/report`).send({ guestId: 'guest-dddddddddddddddd' });
+    await report('guest-dddddddddddddddd', '10.0.0.4');
     expect((await request(app).get(T)).body.posts).toHaveLength(0);
   });
 
@@ -119,5 +120,25 @@ describe('API', () => {
     const { app } = setup();
     const res = await request(app).get('/api/health').set('Origin', 'https://techreign.github.io');
     expect(res.headers['access-control-allow-origin']).toBe('*');
+  });
+
+  it('rate limits by network address too, so new guest ids do not help', async () => {
+    const { app } = setup();
+    for (let i = 0; i < 20; i++) {
+      const g = 'guest-' + String(i).padStart(16, 'x');
+      expect((await post(app, { guestId: g, name: 'pat', body: `m${i}` }).set('fly-client-ip', '1.2.3.4')).status).toBe(201);
+    }
+    const r = await post(app, { guestId: 'guest-yyyyyyyyyyyyyyyy', name: 'pat', body: 'again' }).set('fly-client-ip', '1.2.3.4');
+    expect(r.status).toBe(429);
+    expect((await post(app, { guestId: 'guest-yyyyyyyyyyyyyyyy', name: 'pat', body: 'other ip' }).set('fly-client-ip', '5.6.7.8')).status).toBe(201);
+  });
+
+  it('reports from one network address count once', async () => {
+    const { app } = setup();
+    const id = (await post(app, { guestId: G1, name: 'pat', body: 'fine post' })).body.id;
+    for (const g of [G2, G3, 'guest-dddddddddddddddd']) {
+      await request(app).post(`/api/posts/${id}/report`).set('fly-client-ip', '9.9.9.9').send({ guestId: g });
+    }
+    expect((await request(app).get(T)).body.posts).toHaveLength(1);
   });
 });

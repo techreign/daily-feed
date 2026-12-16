@@ -1,9 +1,10 @@
+import { createHash, randomBytes } from 'node:crypto';
 import express, { type Request, type Response } from 'express';
 import { gameById } from '../src/shared/catalog.ts';
 import type { Db } from './db.ts';
-import { HIDE_AT_REPORTS, POST_LIMIT, POST_WINDOW_MS, maskProfanity } from './moderation.ts';
+import { HIDE_AT_REPORTS, IP_POST_LIMIT, POST_LIMIT, POST_WINDOW_MS, maskProfanity } from './moderation.ts';
 
-type Options = { db: Db; now?: () => number; adminToken?: string };
+type Options = { db: Db; now?: () => number; adminToken?: string; ipSalt?: string };
 
 const GUEST = /^[a-z0-9-]{16,64}$/i;
 const KEY = /^(p\d{1,7}|\d{4}-\d{2}-\d{2})$/;
@@ -20,8 +21,10 @@ function cleanResult(r: unknown): Result | null | 'bad' {
   return { won: o.won, tries: (o.tries as number) ?? null, maxTries: (o.maxTries as number) ?? null, grid: (o.grid as string) ?? null };
 }
 
-export function createApp({ db, now = Date.now, adminToken }: Options) {
+export function createApp({ db, now = Date.now, adminToken, ipSalt = randomBytes(16).toString('hex') }: Options) {
   const app = express();
+  // Network addresses are only kept as salted hashes, for rate limits and report counting.
+  const ipHash = (req: Request) => createHash('sha256').update(ipSalt + (req.get('fly-client-ip') ?? req.ip ?? '')).digest('hex').slice(0, 24);
   app.use(express.json({ limit: '16kb' }));
   app.use((req, res, next) => {
     res.set('Access-Control-Allow-Origin', '*');
@@ -82,10 +85,12 @@ export function createApp({ db, now = Date.now, adminToken }: Options) {
     }
     const t = now();
     const recent = db.prepare('SELECT COUNT(*) AS n FROM posts WHERE guest_id = ? AND created_at > ?').get(b.guestId, t - POST_WINDOW_MS) as any;
-    if (Number(recent.n) >= POST_LIMIT) return bad(res, 'Slow down a little — try again in a few minutes.', 429);
+    const ip = ipHash(req);
+    const fromIp = db.prepare('SELECT COUNT(*) AS n FROM posts WHERE ip_hash = ? AND created_at > ?').get(ip, t - POST_WINDOW_MS) as any;
+    if (Number(recent.n) >= POST_LIMIT || Number(fromIp.n) >= IP_POST_LIMIT) return bad(res, 'Slow down a little — try again in a few minutes.', 429);
     const info = db
-      .prepare('INSERT INTO posts (game_id, thread_key, parent_id, guest_id, name, body, result, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(gameId, key, parentId, b.guestId, maskProfanity(name), maskProfanity(body), result ? JSON.stringify(result) : null, t);
+      .prepare('INSERT INTO posts (game_id, thread_key, parent_id, guest_id, ip_hash, name, body, result, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(gameId, key, parentId, b.guestId, ip, maskProfanity(name), maskProfanity(body), result ? JSON.stringify(result) : null, t);
     res.status(201).json({ id: Number(info.lastInsertRowid) });
   });
 
@@ -104,8 +109,8 @@ export function createApp({ db, now = Date.now, adminToken }: Options) {
     const guest = guestFrom(req);
     if (!guest) return bad(res, 'Bad guest id.');
     const id = Number(req.params.id);
-    db.prepare('INSERT OR IGNORE INTO reports (post_id, guest_id) SELECT id, ? FROM posts WHERE id = ?').run(guest, id);
-    const n = Number((db.prepare('SELECT COUNT(*) AS n FROM reports WHERE post_id = ?').get(id) as any).n);
+    db.prepare('INSERT OR IGNORE INTO reports (post_id, guest_id, ip_hash) SELECT id, ?, ? FROM posts WHERE id = ?').run(guest, ipHash(req), id);
+    const n = Number((db.prepare('SELECT COUNT(DISTINCT ip_hash) AS n FROM reports WHERE post_id = ?').get(id) as any).n);
     if (n >= HIDE_AT_REPORTS) db.prepare('UPDATE posts SET hidden = 1 WHERE id = ?').run(id);
     res.json({ ok: true });
   });

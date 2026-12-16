@@ -9,3 +9,4 @@ export function maskProfanity(text: string): string {
 export const POST_LIMIT = 5;
 export const POST_WINDOW_MS = 10 * 60 * 1000;
 export const HIDE_AT_REPORTS = 3;
+export const IP_POST_LIMIT = 20;
