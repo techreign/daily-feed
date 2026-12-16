@@ -28,5 +28,7 @@ export const api = {
     call<{ id: number }>(`/api/threads/${gameId}/${key}/posts`, { method: 'POST', body: JSON.stringify(body) }),
   like: (id: number, guestId: string) => call<{ liked: boolean }>(`/api/posts/${id}/like`, { method: 'POST', body: JSON.stringify({ guestId }) }),
   report: (id: number, guestId: string) => call(`/api/posts/${id}/report`, { method: 'POST', body: JSON.stringify({ guestId }) }),
+  submit: (body: { guestId: string; name: string; url: string; note: string }) =>
+    call<{ ok: true; duplicate: boolean }>('/api/submissions', { method: 'POST', body: JSON.stringify(body) }),
   counts: (keys: string[]) => call<Record<string, number>>(`/api/counts?keys=${encodeURIComponent(keys.join(','))}`),
 };

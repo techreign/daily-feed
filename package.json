@@ -8,6 +8,7 @@
     "start": "node --experimental-strip-types server/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "submissions": "node --experimental-strip-types scripts/submissions.ts",
     "embed-check": "tsx scripts/embed-check.ts"
   },
   "dependencies": {

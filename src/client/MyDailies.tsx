@@ -5,7 +5,7 @@ import { useStore } from './useStore.ts';
 
 const tagLabel = (t: string) => (t === 'tv' ? 'TV' : t[0].toUpperCase() + t.slice(1));
 
-export function MyDailies({ onPlay }: { onPlay: () => void }) {
+export function MyDailies({ onPlay, onSuggest }: { onPlay: () => void; onSuggest: () => void }) {
   const store = useStore();
   const { dailies } = store.getState();
   const today = store.today();
@@ -72,6 +72,9 @@ export function MyDailies({ onPlay }: { onPlay: () => void }) {
             <h1>Find dailies</h1>
             <p className="muted small sub">{CATALOG.length} games in the library</p>
           </div>
+          <button className="ghost small" onClick={onSuggest}>
+            <Icon name="plus" size={14} /> Suggest a daily
+          </button>
         </div>
         <div className="search">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
@@ -91,7 +94,15 @@ export function MyDailies({ onPlay }: { onPlay: () => void }) {
           ))}
         </div>
         {results.length === 0 ? (
-          <p className="muted empty-note">No dailies match “{query.trim()}”.</p>
+          <div className="card-box suggest-box">
+            <div>
+              <b>No dailies match “{query.trim()}”.</b>
+              <p className="muted small">If it's a daily we don't have yet, tell us and we'll add it.</p>
+            </div>
+            <button className="small" onClick={onSuggest}>
+              Suggest a daily
+            </button>
+          </div>
         ) : (
           <div className="catalog">
             {results.map((g) => {
@@ -135,6 +146,17 @@ export function MyDailies({ onPlay }: { onPlay: () => void }) {
                 </div>
               );
             })}
+          </div>
+        )}
+        {results.length > 0 && (
+          <div className="card-box suggest-box">
+            <div>
+              <b>Missing a daily you play?</b>
+              <p className="muted small">Send it in and we'll add it to the library.</p>
+            </div>
+            <button className="small" onClick={onSuggest}>
+              Suggest a daily
+            </button>
           </div>
         )}
       </section>

@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { Feed } from './Feed.tsx';
 import { MyDailies } from './MyDailies.tsx';
 import { Tracker } from './Tracker.tsx';
+import { Suggest } from './Suggest.tsx';
 import { Thread } from './Thread.tsx';
 import { ResultPrompt } from './ResultPrompt.tsx';
 import { useInstall } from './useInstall.ts';
 import { isDemo } from './demo.ts';
 import { Icon } from './look.tsx';
 
-export type Tab = 'feed' | 'mine' | 'tracker';
+export type Tab = 'feed' | 'mine' | 'tracker' | 'suggest';
 export type Open = { kind: 'thread'; gameId: string; day: string } | { kind: 'log'; gameId: string } | null;
 
 export function App() {
@@ -31,7 +32,7 @@ export function App() {
         </div>
         <nav className="tabs">
           {(['feed', 'mine', 'tracker'] as Tab[]).map((t) => (
-            <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
+            <button key={t} className={tab === t || (t === 'mine' && tab === 'suggest') ? 'on' : ''} onClick={() => setTab(t)}>
               {t === 'feed' ? 'Feed' : t === 'mine' ? 'My Dailies' : 'Tracker'}
             </button>
           ))}
@@ -46,7 +47,8 @@ export function App() {
       </header>
       <main>
         {tab === 'feed' && <Feed onOpen={setOpen} />}
-        {tab === 'mine' && <MyDailies onPlay={() => setTab('feed')} />}
+        {tab === 'mine' && <MyDailies onPlay={() => setTab('feed')} onSuggest={() => setTab('suggest')} />}
+        {tab === 'suggest' && <Suggest onBack={() => setTab('mine')} />}
         {tab === 'tracker' && <Tracker onOpen={setOpen} />}
       </main>
       {open?.kind === 'thread' && <Thread gameId={open.gameId} day={open.day} onClose={() => setOpen(null)} onLog={() => setOpen({ kind: 'log', gameId: open.gameId })} />}

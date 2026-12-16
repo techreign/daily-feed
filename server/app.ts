@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import express, { type Request, type Response } from 'express';
-import { gameById } from '../src/shared/catalog.ts';
+import { CATALOG, gameById } from '../src/shared/catalog.ts';
 import type { Db } from './db.ts';
 import { HIDE_AT_REPORTS, IP_POST_LIMIT, POST_LIMIT, POST_WINDOW_MS, maskProfanity } from './moderation.ts';
 
@@ -8,6 +8,23 @@ type Options = { db: Db; now?: () => number; adminToken?: string; ipSalt?: strin
 
 const GUEST = /^[a-z0-9-]{16,64}$/i;
 const KEY = /^(p\d{1,7}|\d{4}-\d{2}-\d{2})$/;
+
+const SUBMIT_LIMIT = 5;
+const SUBMIT_WINDOW_MS = 60 * 60 * 1000;
+
+/** Same site, however it was typed: no scheme, no www, no trailing slash, lower case. */
+export function urlKey(raw: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(/^[a-z]+:/i.test(raw) ? raw : 'https://' + raw);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+  if (!u.hostname.includes('.')) return null;
+  return (u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/+$/, '')).toLowerCase();
+}
+const LIBRARY = new Set(CATALOG.map((g) => urlKey(g.url)));
 
 type Result = { won: boolean; tries: number | null; maxTries: number | null; grid: string | null };
 
@@ -28,7 +45,7 @@ export function createApp({ db, now = Date.now, adminToken, ipSalt = randomBytes
   app.use(express.json({ limit: '16kb' }));
   app.use((req, res, next) => {
     res.set('Access-Control-Allow-Origin', '*');
-    res.set('Access-Control-Allow-Headers', 'content-type');
+    res.set('Access-Control-Allow-Headers', 'content-type, x-admin-token');
     res.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     if (req.method === 'OPTIONS') return void res.sendStatus(204);
     next();
@@ -118,6 +135,46 @@ export function createApp({ db, now = Date.now, adminToken, ipSalt = randomBytes
   app.delete('/api/posts/:id', (req, res) => {
     if (!adminToken || req.get('x-admin-token') !== adminToken) return bad(res, 'Not allowed.', 401);
     db.prepare('UPDATE posts SET hidden = 1 WHERE id = ?').run(Number(req.params.id));
+    res.json({ ok: true });
+  });
+
+  const isAdmin = (req: Request) => !!adminToken && req.get('x-admin-token') === adminToken;
+
+  app.post('/api/submissions', (req, res) => {
+    const b = req.body ?? {};
+    if (typeof b.guestId !== 'string' || !GUEST.test(b.guestId)) return bad(res, 'Bad guest id.');
+    const name = typeof b.name === 'string' ? b.name.trim() : '';
+    if (name.length < 1 || name.length > 60) return bad(res, 'Give the daily a name (up to 60 characters).');
+    const url = typeof b.url === 'string' ? b.url.trim() : '';
+    const key = url.length <= 300 ? urlKey(url) : null;
+    if (!key) return bad(res, "That link doesn't look right. Paste the game's web address.");
+    const note = typeof b.note === 'string' ? b.note.trim() : '';
+    if (note.length > 500) return bad(res, 'Keep the note under 500 characters.');
+    if (LIBRARY.has(key)) return bad(res, "That one's already in the library. Search for it in My Dailies.", 409);
+    const t = now();
+    const ip = ipHash(req);
+    const recent = Number((db.prepare('SELECT COUNT(*) AS n FROM submission_log WHERE ip_hash = ? AND created_at > ?').get(ip, t - SUBMIT_WINDOW_MS) as any).n);
+    if (recent >= SUBMIT_LIMIT) return bad(res, 'Thanks! That is plenty for now. Try again in an hour.', 429);
+    db.prepare('INSERT INTO submission_log (ip_hash, created_at) VALUES (?, ?)').run(ip, t);
+    const had = db.prepare('UPDATE submissions SET count = count + 1 WHERE url_key = ?').run(key).changes > 0;
+    if (!had) {
+      const href = /^[a-z]+:/i.test(url) ? url : 'https://' + url;
+      db.prepare('INSERT INTO submissions (url_key, name, url, note, guest_id, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(key, maskProfanity(name), href, maskProfanity(note), b.guestId, t);
+    }
+    res.status(201).json({ ok: true, duplicate: had });
+  });
+
+  app.get('/api/submissions', (req, res) => {
+    if (!isAdmin(req)) return bad(res, 'Not allowed.', 401);
+    const rows = db.prepare('SELECT id, name, url, note, count, status, created_at FROM submissions ORDER BY created_at DESC, id DESC LIMIT 1000').all() as any[];
+    res.json({ submissions: rows.map((r) => ({ id: r.id, name: r.name, url: r.url, note: r.note, count: r.count, status: r.status, createdAt: r.created_at })) });
+  });
+
+  app.post('/api/submissions/:id/status', (req, res) => {
+    if (!isAdmin(req)) return bad(res, 'Not allowed.', 401);
+    const status = req.body?.status;
+    if (!['new', 'added', 'rejected'].includes(status)) return bad(res, 'Status must be new, added or rejected.');
+    db.prepare('UPDATE submissions SET status = ? WHERE id = ?').run(status, Number(req.params.id));
     res.json({ ok: true });
   });
 
