@@ -1,4 +1,5 @@
 import embedStatus from './embed-status.json' with { type: 'json' };
+import library from './library.json' with { type: 'json' };
 
 export type Game = {
   id: string;
@@ -8,6 +9,8 @@ export type Game = {
   maxTries: number | null;
   blurb: string;
   status: 'ok' | 'blocked';
+  /** From the wider scanned library rather than the hand-picked list. */
+  library?: boolean;
 };
 
 type GameDef = Omit<Game, 'status'>;
@@ -52,15 +55,51 @@ export const FRAME_REFUSERS: string[] = [
   'timeguessr', 'nerdle', // ask you to leave the frame
 ];
 
-export const CATALOG: Game[] = DEFS.map((d) => ({
+/** Same site however it's written: no scheme, no www, no trailing slash. */
+export function siteKey(url: string): string {
+  const u = new URL(url);
+  return (u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/+$/, '')).toLowerCase();
+}
+
+const CURATED: Game[] = DEFS.map((d) => ({
   ...d,
   status: FRAME_REFUSERS.includes(d.id) ? 'blocked' : (STATUS[d.id] ?? 'ok'),
 }));
+
+// The wider library: found by scripts/scan (header check + a real in-frame test in Chrome), see docs/library.md.
+const curatedKeys = new Set(CURATED.map((g) => siteKey(g.url)));
+const curatedIds = new Set(CURATED.map((g) => g.id));
+const LIBRARY: Game[] = (library as Game[])
+  .filter((g) => !curatedKeys.has(siteKey(g.url)) && !curatedIds.has(g.id))
+  .map((g) => ({ ...g, library: true }));
+
+export const CATALOG: Game[] = [...CURATED, ...LIBRARY];
+
+const LABELS: Record<string, string> = { tv: 'TV', misc: 'Other', cards: 'Cards & board' };
+export const tagLabel = (t: string) => LABELS[t] ?? t[0].toUpperCase() + t.slice(1);
 
 export const TAGS: string[] = [...new Set(CATALOG.flatMap((g) => g.tags))].sort();
 
 export function playableGames(): Game[] {
   return CATALOG.filter((g) => g.status === 'ok');
+}
+
+/** Discover: the hand-picked games first, then the rest of the playable library in a fresh order each day. */
+export function discoverOrder(day: string): Game[] {
+  let seed = [...day].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+  const rand = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const playable = playableGames();
+  const rest = playable.filter((g) => g.library);
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [...playable.filter((g) => !g.library), ...rest];
 }
 
 export function gameById(id: string): Game | undefined {

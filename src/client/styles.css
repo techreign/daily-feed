@@ -204,6 +204,8 @@ input[type='checkbox'] { accent-color: var(--accent); }
 .tile-top .grow { display: flex; flex-direction: column; }
 .tile-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 4px; }
 
+.more { display: flex; justify-content: center; margin-top: 18px; }
+
 /* Suggest */
 .page.narrow { --w: 560px; }
 .back { gap: 6px; margin-bottom: 18px; font-size: 13px; }

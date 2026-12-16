@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { CATALOG, gameById, searchGames, TAGS } from '../shared/catalog.ts';
+import { CATALOG, gameById, searchGames, tagLabel, TAGS } from '../shared/catalog.ts';
 import { accentStyle, Badge, Icon } from './look.tsx';
 import { useStore } from './useStore.ts';
 
-const tagLabel = (t: string) => (t === 'tv' ? 'TV' : t[0].toUpperCase() + t.slice(1));
 
 export function MyDailies({ onPlay, onSuggest }: { onPlay: () => void; onSuggest: () => void }) {
   const store = useStore();
@@ -11,9 +10,11 @@ export function MyDailies({ onPlay, onSuggest }: { onPlay: () => void; onSuggest
   const today = store.today();
   const [tag, setTag] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [shown, setShown] = useState(48);
   const mine = dailies.map((id) => gameById(id)).filter((g) => !!g && g.status === 'ok');
   const done = mine.filter((g) => store.resultFor(g!.id, today)).length;
   const results = searchGames(query, tag);
+  const playableCount = CATALOG.filter((g) => g.status === 'ok').length;
 
   return (
     <div className="page">
@@ -70,7 +71,7 @@ export function MyDailies({ onPlay, onSuggest }: { onPlay: () => void; onSuggest
         <div className="section-head">
           <div>
             <h1>Find dailies</h1>
-            <p className="muted small sub">{CATALOG.length} games in the library</p>
+            <p className="muted small sub">{CATALOG.length} games in the library · {playableCount} play right in the feed</p>
           </div>
           <button className="ghost small" onClick={onSuggest}>
             <Icon name="plus" size={14} /> Suggest a daily
@@ -81,14 +82,23 @@ export function MyDailies({ onPlay, onSuggest }: { onPlay: () => void; onSuggest
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4 4" />
           </svg>
-          <input type="search" placeholder="Search by name, topic or tag" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search dailies" />
+          <input type="search" placeholder="Search by name, topic or tag" value={query} onChange={(e) => {
+              setQuery(e.target.value);
+              setShown(48);
+            }} aria-label="Search dailies" />
         </div>
         <div className="chips">
-          <button className={!tag ? 'chip on' : 'chip'} onClick={() => setTag(null)}>
+          <button className={!tag ? 'chip on' : 'chip'} onClick={() => {
+            setTag(null);
+            setShown(48);
+          }}>
             All
           </button>
           {TAGS.map((t) => (
-            <button key={t} className={tag === t ? 'chip on' : 'chip'} onClick={() => setTag(tag === t ? null : t)}>
+            <button key={t} className={tag === t ? 'chip on' : 'chip'} onClick={() => {
+                setTag(tag === t ? null : t);
+                setShown(48);
+              }}>
               {tagLabel(t)}
             </button>
           ))}
@@ -105,7 +115,7 @@ export function MyDailies({ onPlay, onSuggest }: { onPlay: () => void; onSuggest
           </div>
         ) : (
           <div className="catalog">
-            {results.map((g) => {
+            {results.slice(0, shown).map((g) => {
               const added = dailies.includes(g.id);
               const blocked = g.status === 'blocked';
               return (
@@ -146,6 +156,13 @@ export function MyDailies({ onPlay, onSuggest }: { onPlay: () => void; onSuggest
                 </div>
               );
             })}
+          </div>
+        )}
+        {results.length > shown && (
+          <div className="more">
+            <button className="ghost" onClick={() => setShown(shown + 96)}>
+              Show more ({results.length - shown} left)
+            </button>
           </div>
         )}
         {results.length > 0 && (

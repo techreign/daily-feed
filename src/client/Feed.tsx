@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { gameById, playableGames, type Game } from '../shared/catalog.ts';
+import { discoverOrder, gameById, type Game } from '../shared/catalog.ts';
 import { api } from './api.ts';
 import type { Open } from './App.tsx';
 import { useStore } from './useStore.ts';
@@ -13,8 +13,8 @@ export function Feed({ onOpen }: { onOpen: (o: Open) => void }) {
   const today = store.today();
   const [mode, setMode] = useState<Mode>(() => (dailies.length ? 'mine' : 'discover'));
   const games = useMemo<Game[]>(
-    () => (mode === 'mine' ? dailies.map((id) => gameById(id)).filter((g): g is Game => !!g && g.status === 'ok') : playableGames()),
-    [mode, dailies],
+    () => (mode === 'mine' ? dailies.map((id) => gameById(id)).filter((g): g is Game => !!g && g.status === 'ok') : discoverOrder(today)),
+    [mode, dailies, today],
   );
   const scroller = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);

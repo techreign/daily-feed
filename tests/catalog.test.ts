@@ -1,4 +1,4 @@
-import { CATALOG, playableGames, searchGames } from '../src/shared/catalog';
+import { CATALOG, discoverOrder, playableGames, searchGames, siteKey } from '../src/shared/catalog';
 
 describe('catalog', () => {
   it('has unique ids', () => {
@@ -51,5 +51,35 @@ describe('searchGames', () => {
     expect(movies.length).toBeGreaterThan(0);
     expect(movies.every((g) => g.tags.includes('movies'))).toBe(true);
     expect(searchGames('zzzz-nothing')).toEqual([]);
+  });
+});
+
+describe('library', () => {
+  it('lists each site once', () => {
+    const keys = CATALOG.map((g) => siteKey(g.url));
+    expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([]);
+  });
+  it('every game has a short blurb of our own and a known tag', () => {
+    const known = new Set(['league', 'gaming', 'anime', 'movies', 'tv', 'geography', 'history', 'math', 'logic', 'shopping', 'words', 'music', 'trivia', 'sports', 'science', 'estimation', 'shapes', 'cards', 'colors', 'arcade', 'food', 'cars', 'misc']);
+    for (const g of CATALOG) {
+      expect(g.blurb.length, g.id).toBeGreaterThan(5);
+      expect(g.blurb.length, g.id).toBeLessThanOrEqual(80);
+      for (const t of g.tags) expect(known.has(t), `${g.id} ${t}`).toBe(true);
+    }
+  });
+});
+
+describe('discoverOrder', () => {
+  it('starts with the hand-picked games, then every other playable game once', () => {
+    const order = discoverOrder('2026-12-16');
+    const picked = playableGames().filter((g) => !g.library);
+    expect(order.slice(0, picked.length).map((g) => g.id)).toEqual(picked.map((g) => g.id));
+    expect(new Set(order.map((g) => g.id)).size).toBe(playableGames().length);
+    expect(order.length).toBe(playableGames().length);
+  });
+  it('is the same all day and changes between days', () => {
+    expect(discoverOrder('2026-12-16').map((g) => g.id)).toEqual(discoverOrder('2026-12-16').map((g) => g.id));
+    const lib = (d: string) => discoverOrder(d).filter((g) => g.library).map((g) => g.id);
+    if (lib('2026-12-16').length > 3) expect(lib('2026-12-17')).not.toEqual(lib('2026-12-16'));
   });
 });
