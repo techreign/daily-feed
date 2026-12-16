@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { Icon } from './look.tsx';
 
 export function Modal({ title, onClose, children, side }: { title: ReactNode; onClose: () => void; children: ReactNode; side?: boolean }) {
   useEffect(() => {
@@ -11,8 +12,8 @@ export function Modal({ title, onClose, children, side }: { title: ReactNode; on
       <div className={side ? 'sheet side' : 'sheet'} role="dialog" aria-modal="true">
         <div className="sheet-head">
           <h2>{title}</h2>
-          <button className="ghost" onClick={onClose} aria-label="Close">
-            ✕
+          <button className="ghost icon" onClick={onClose} aria-label="Close">
+            <Icon name="close" size={18} />
           </button>
         </div>
         {children}

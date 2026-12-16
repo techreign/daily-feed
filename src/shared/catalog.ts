@@ -66,3 +66,21 @@ export function playableGames(): Game[] {
 export function gameById(id: string): Game | undefined {
   return CATALOG.find((g) => g.id === id);
 }
+
+/** Search the whole dataset by name, blurb or tag. Name hits rank first; games that play in the feed come before ones that open in a new tab. */
+export function searchGames(query: string, tag: string | null = null): Game[] {
+  const q = query.trim().toLowerCase();
+  const score = (g: Game) => {
+    if (!q) return 1;
+    const name = g.name.toLowerCase();
+    if (name.startsWith(q)) return 3;
+    if (name.includes(q) || g.id.includes(q)) return 2;
+    if (g.blurb.toLowerCase().includes(q) || g.tags.some((t) => t.includes(q))) return 1;
+    return 0;
+  };
+  return CATALOG.filter((g) => !tag || g.tags.includes(tag))
+    .map((g) => ({ g, s: score(g) }))
+    .filter((x) => x.s > 0)
+    .sort((a, b) => Number(a.g.status === 'blocked') - Number(b.g.status === 'blocked') || b.s - a.s)
+    .map((x) => x.g);
+}

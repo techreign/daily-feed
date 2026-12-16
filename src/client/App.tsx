@@ -5,6 +5,8 @@ import { Tracker } from './Tracker.tsx';
 import { Thread } from './Thread.tsx';
 import { ResultPrompt } from './ResultPrompt.tsx';
 import { useInstall } from './useInstall.ts';
+import { isDemo } from './demo.ts';
+import { Icon } from './look.tsx';
 
 export type Tab = 'feed' | 'mine' | 'tracker';
 export type Open = { kind: 'thread'; gameId: string; day: string } | { kind: 'log'; gameId: string } | null;
@@ -20,11 +22,12 @@ export function App() {
       <header className="top">
         <div className="brand">
           <span className="logo" aria-hidden>
-            <i style={{ background: 'var(--red)' }} />
-            <i style={{ background: 'var(--yellow)' }} />
-            <i style={{ background: 'var(--green)' }} />
+            <i />
+            <i />
+            <i />
           </span>
-          Daily Feed
+          <span>Daily Feed</span>
+          {isDemo() && <span className="demo-tag" title="Made-up results, nothing is saved">Demo</span>}
         </div>
         <nav className="tabs">
           {(['feed', 'mine', 'tracker'] as Tab[]).map((t) => (
@@ -33,11 +36,13 @@ export function App() {
             </button>
           ))}
         </nav>
-        {install && (
-          <button className="ghost small" onClick={install}>
-            Install app
-          </button>
-        )}
+        <div className="top-end">
+          {install && (
+            <button className="ghost small" onClick={install}>
+              <Icon name="download" size={16} /> Install app
+            </button>
+          )}
+        </div>
       </header>
       <main>
         {tab === 'feed' && <Feed onOpen={setOpen} />}

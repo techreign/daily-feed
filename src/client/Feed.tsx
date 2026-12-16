@@ -3,6 +3,7 @@ import { gameById, playableGames, type Game } from '../shared/catalog.ts';
 import { api } from './api.ts';
 import type { Open } from './App.tsx';
 import { useStore } from './useStore.ts';
+import { accentStyle, Badge, Icon } from './look.tsx';
 
 type Mode = 'discover' | 'mine';
 
@@ -114,17 +115,21 @@ export function Feed({ onOpen }: { onOpen: (o: Open) => void }) {
           {games.map((g, i) => {
             const played = store.resultFor(g.id, today);
             return (
-              <section className="card" key={g.id} data-index={i}>
+              <section className="card" key={g.id} data-index={i} style={accentStyle(g.id)}>
                 <div className="card-head">
-                  <div>
+                  <Badge id={g.id} name={g.name} size={42} />
+                  <div className="grow">
                     <div className="game-name">
                       {g.name}
-                      {played && <span className={`pill ${played.won ? 'win' : 'loss'}`}>{played.won ? `Solved${played.tries ? ' · ' + played.tries : ''}` : 'Missed'}</span>}
+                      {played && <span className={`pill ${played.won ? 'win' : 'loss'}`}>{played.won ? `Solved${played.tries ? ' in ' + played.tries : ''}` : 'Missed'}</span>}
                     </div>
-                    <div className="muted small">{g.blurb}</div>
+                    <div className="muted small blurb">{g.blurb}</div>
                   </div>
-                  <a className="ghost small" href={g.url} target="_blank" rel="noreferrer">
-                    {new URL(g.url).hostname.replace(/^www\./, '')} ↗
+                  <span className="counter">
+                    {i + 1} / {games.length}
+                  </span>
+                  <a className="ghost small site" href={g.url} target="_blank" rel="noreferrer" title="Open the game in a new tab">
+                    {new URL(g.url).hostname.replace(/^www\./, '')} <Icon name="external" size={14} />
                   </a>
                 </div>
                 <div className="card-body">
@@ -138,28 +143,41 @@ export function Feed({ onOpen }: { onOpen: (o: Open) => void }) {
                         sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
                       />
                     ) : (
-                      <div className="frame-placeholder">{g.name}</div>
+                      <div className="frame-placeholder">
+                        <Badge id={g.id} name={g.name} size={64} />
+                        {g.name}
+                      </div>
                     )}
                   </div>
                   <div className="rail">
                     <button className={`rail-btn ${liked.includes(g.id) ? 'liked' : ''}`} onClick={() => store.toggleLike(g.id)} title="Like (adds to My Dailies)">
-                      <span>{liked.includes(g.id) ? '♥' : '♡'}</span>
-                      <small>Like</small>
+                      <span className="disc">
+                        <Icon name={liked.includes(g.id) ? 'heart-fill' : 'heart'} size={22} />
+                      </span>
+                      <small>{liked.includes(g.id) ? 'Liked' : 'Like'}</small>
                     </button>
                     <button className="rail-btn" onClick={() => onOpen({ kind: 'thread', gameId: g.id, day: today })} title="Today's discussion">
-                      <span>💬</span>
+                      <span className="disc">
+                        <Icon name="chat" size={22} />
+                      </span>
                       <small>{counts[`${g.id}:${today}`] ?? 0}</small>
                     </button>
-                    <button className="rail-btn" onClick={() => onOpen({ kind: 'log', gameId: g.id })} title="Log your result">
-                      <span>{played ? '✓' : '＋'}</span>
+                    <button className={`rail-btn ${played ? 'done' : ''}`} onClick={() => onOpen({ kind: 'log', gameId: g.id })} title="Log your result">
+                      <span className="disc">
+                        <Icon name={played ? 'check' : 'plus'} size={22} />
+                      </span>
                       <small>{played ? 'Logged' : 'Log'}</small>
                     </button>
                     <div className="rail-nav">
                       <button className="rail-btn" onClick={() => go(-1)} disabled={i === 0} aria-label="Previous game">
-                        ↑
+                        <span className="disc small-disc">
+                          <Icon name="up" size={20} />
+                        </span>
                       </button>
                       <button className="rail-btn" onClick={() => go(1)} disabled={i === games.length - 1} aria-label="Next game">
-                        ↓
+                        <span className="disc small-disc">
+                          <Icon name="down" size={20} />
+                        </span>
                       </button>
                     </div>
                   </div>
@@ -180,8 +198,8 @@ export function Feed({ onOpen }: { onOpen: (o: Open) => void }) {
           >
             Log it
           </button>
-          <button className="ghost" onClick={() => setNudge(null)} aria-label="Dismiss">
-            ✕
+          <button className="ghost icon" onClick={() => setNudge(null)} aria-label="Dismiss">
+            <Icon name="close" size={16} />
           </button>
         </div>
       )}

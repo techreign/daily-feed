@@ -5,8 +5,9 @@ import { Modal } from './Modal.tsx';
 import { localDate, type StoredResult } from './store.ts';
 import { downloadTrackerImage } from './shareImage.ts';
 import { useStore } from './useStore.ts';
+import { accentStyle, Badge, Icon } from './look.tsx';
 
-const DAYS = 14;
+const DAYS = 21;
 
 export function lastDays(today: string, n: number): string[] {
   const out: string[] = [];
@@ -36,8 +37,8 @@ export function Tracker({ onOpen }: { onOpen: (o: Open) => void }) {
   if (ids.length === 0) {
     return (
       <div className="page">
-        <h2>Tracker</h2>
-        <p className="muted">Log a result from any game in the feed and it shows up here: wins, losses, tries and streaks.</p>
+        <h1>Tracker</h1>
+        <p className="muted empty-note">Log a result from any game in the feed and it shows up here: wins, losses, tries and streaks.</p>
       </div>
     );
   }
@@ -45,12 +46,33 @@ export function Tracker({ onOpen }: { onOpen: (o: Open) => void }) {
   const rows = ids.map((id) => ({ id, name: gameById(id)!.name, streak: store.streak(id), rate: store.winRate(id) }));
 
   return (
-    <div className="page">
+    <div className="page wide">
       <div className="section-head">
-        <h2>Tracker</h2>
+        <div>
+          <h1>Tracker</h1>
+          <p className="muted small sub">Last {DAYS} days. Tap a square for the details.</p>
+        </div>
         <button className="ghost small" onClick={() => downloadTrackerImage(rows.map((r) => ({ ...r, cells: days.map((d) => store.resultFor(r.id, d) ?? null) })), days)}>
-          Download image
+          <Icon name="download" size={16} /> <span className="btn-label">Download image</span>
         </button>
+      </div>
+      <div className="summary">
+        <div>
+          <b>{results.length}</b>
+          <span>played</span>
+        </div>
+        <div>
+          <b>{results.length ? Math.round((results.filter((r) => r.won).length / results.length) * 100) + '%' : '–'}</b>
+          <span>solved</span>
+        </div>
+        <div>
+          <b>{days.filter((d) => results.some((r) => r.day === d)).length}</b>
+          <span>active days</span>
+        </div>
+        <div>
+          <b>{Math.max(0, ...rows.map((r) => r.streak))}</b>
+          <span>top streak</span>
+        </div>
       </div>
       <div className="tracker-scroll" ref={scroll}>
         <table className="tracker">
@@ -59,7 +81,7 @@ export function Tracker({ onOpen }: { onOpen: (o: Open) => void }) {
               <th />
               {days.map((d) => (
                 <th key={d} className={d === today ? 'today' : ''}>
-                  <span className="small">{new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
+                  <span className="wd">{new Date(d + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
                   <br />
                   {Number(d.slice(8))}
                 </th>
@@ -71,9 +93,10 @@ export function Tracker({ onOpen }: { onOpen: (o: Open) => void }) {
           <tbody>
             {rows.map((r) => (
               <tr key={r.id}>
-                <th className="game-cell">
-                  <button className="link" onClick={() => setHistory(r.id)}>
-                    {r.name}
+                <th className="game-cell" style={accentStyle(r.id)}>
+                  <button className="link game-link" onClick={() => setHistory(r.id)}>
+                    <Badge id={r.id} name={r.name} size={26} />
+                    <span>{r.name}</span>
                   </button>
                 </th>
                 {days.map((d) => {
@@ -85,12 +108,12 @@ export function Tracker({ onOpen }: { onOpen: (o: Open) => void }) {
                           {res.won ? '✓' : '✗'}
                         </button>
                       ) : (
-                        <span className="cell none">·</span>
+                        <span className="cell none" />
                       )}
                     </td>
                   );
                 })}
-                <td className="num">{r.streak ? `🔥 ${r.streak}` : '–'}</td>
+                <td className="num">{r.streak ? `${r.streak} day${r.streak === 1 ? '' : 's'}` : '–'}</td>
                 <td className="num">{r.rate == null ? '–' : Math.round(r.rate * 100) + '%'}</td>
               </tr>
             ))}

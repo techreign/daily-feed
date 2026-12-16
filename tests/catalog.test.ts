@@ -1,4 +1,4 @@
-import { CATALOG, playableGames } from '../src/shared/catalog';
+import { CATALOG, playableGames, searchGames } from '../src/shared/catalog';
 
 describe('catalog', () => {
   it('has unique ids', () => {
@@ -30,5 +30,26 @@ describe('games that refuse to run in a frame', () => {
     expect(playableGames().map((g) => g.id).sort()).toEqual(
       ['actorle', 'angle', 'connections-unlimited', 'costcodle', 'countryle', 'episode', 'framed', 'globle', 'guessthegame', 'semantle', 'spotle', 'squaredle', 'statle'],
     );
+  });
+});
+
+describe('searchGames', () => {
+  it('matches name, blurb or tag, ignoring case and spacing', () => {
+    expect(searchGames('FRAMED').map((g) => g.id)).toContain('framed');
+    expect(searchGames('  globle ').map((g) => g.id)).toEqual(['globle']);
+    expect(searchGames('geography').length).toBeGreaterThan(1);
+  });
+  it('searches the whole dataset, playable games first', () => {
+    const hits = searchGames('dle');
+    expect(hits.some((g) => g.status === 'blocked')).toBe(true);
+    const firstBlocked = hits.findIndex((g) => g.status === 'blocked');
+    expect(hits.slice(firstBlocked).every((g) => g.status === 'blocked')).toBe(true);
+  });
+  it('ranks name matches above blurb matches, and filters by tag', () => {
+    expect(searchGames('loldle')[0].id).toBe('loldle');
+    const movies = searchGames('', 'movies');
+    expect(movies.length).toBeGreaterThan(0);
+    expect(movies.every((g) => g.tags.includes('movies'))).toBe(true);
+    expect(searchGames('zzzz-nothing')).toEqual([]);
   });
 });
