@@ -80,9 +80,8 @@ describe('store', () => {
     mem.setItem('daily-feed:v1', '{not json');
     expect(createStore(mem).getState().dailies).toEqual([]);
   });
-  it('threadKey uses the puzzle number when present, else the day', () => {
-    expect(threadKey({ puzzle: '1741', day: '2026-12-16' })).toBe('p1741');
-    expect(threadKey({ puzzle: null, day: '2026-12-16' })).toBe('2026-12-16');
+  it('threadKey is the day, so people who have not played yet can find it', () => {
+    expect(threadKey({ day: '2026-12-16' })).toBe('2026-12-16');
   });
   it('today() is the local date', () => {
     const s = createStore(memory(), () => new Date('2026-12-16T23:30:00'));

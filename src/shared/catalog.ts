@@ -22,7 +22,7 @@ const DEFS: GameDef[] = [
   { id: 'narutodle', name: 'Narutodle', url: 'https://narutodle.net/', tags: ['anime'], maxTries: null, blurb: 'Guess the Naruto character.' },
   { id: 'onepiecedle', name: 'Onepiecedle', url: 'https://onepiecedle.net/', tags: ['anime'], maxTries: null, blurb: 'Guess the One Piece character.' },
   { id: 'framed', name: 'Framed', url: 'https://framed.wtf/', tags: ['movies'], maxTries: 6, blurb: 'Name the movie from its frames.' },
-  { id: 'episode', name: 'Episode', url: 'https://episode.wtf/', tags: ['tv'], maxTries: 6, blurb: 'Name the TV show from its frames.' },
+  { id: 'episode', name: 'Episode', url: 'https://episode.wtf/', tags: ['tv'], maxTries: 10, blurb: 'Name the TV show from its frames.' },
   { id: 'guessthegame', name: 'GuessTheGame', url: 'https://guessthe.game/', tags: ['gaming'], maxTries: 6, blurb: 'Name the video game from screenshots.' },
   { id: 'actorle', name: 'Actorle', url: 'https://actorle.com/', tags: ['movies'], maxTries: 8, blurb: 'Guess the actor from their films.' },
   { id: 'globle', name: 'Globle', url: 'https://globle-game.com/', tags: ['geography'], maxTries: null, blurb: 'Find the mystery country by heat.' },

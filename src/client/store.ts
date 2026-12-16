@@ -23,9 +23,9 @@ function addDays(day: string, n: number): string {
   return localDate(d);
 }
 
-/** Threads are shared per puzzle when the game numbers its puzzles, else per day. */
-export function threadKey(r: { puzzle: string | null; day: string }): string {
-  return r.puzzle ? `p${r.puzzle}` : r.day;
+/** One thread per game per local day: someone who hasn't played yet can't know the puzzle number. */
+export function threadKey(r: { day: string }): string {
+  return r.day;
 }
 
 function newId(): string {
