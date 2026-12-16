@@ -1,4 +1,4 @@
-import embedStatus from './embed-status.json';
+import embedStatus from './embed-status.json' with { type: 'json' };
 
 export type Game = {
   id: string;
